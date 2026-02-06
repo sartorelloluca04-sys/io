@@ -1,0 +1,11 @@
+{
+  "name": "serramenti-ai-app",
+  "version": "1.0.0",
+  "description": "App per visualizzazione serramenti con Leonardo.ai",
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo 'Build complete'"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

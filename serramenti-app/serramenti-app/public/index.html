@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizzatore Serramenti AI - Leonardo.ai</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🏠 Visualizzatore Serramenti AI</h1>
+            <p class="text-gray-600">Carica la tua casa e il serramento per vedere il risultato</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-4xl mx-auto">
+            
+            <!-- API Key Input -->
+            <div class="mb-6 p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                    🔑 Inserisci la tua API Key di Leonardo.ai:
+                </label>
+                <input 
+                    type="password" 
+                    id="apiKey" 
+                    placeholder="Inserisci la tua API Key"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <p class="text-xs text-gray-500 mt-2">
+                    💡 Trova la tua API key su: <a href="https://app.leonardo.ai" target="_blank" class="text-blue-600 underline">app.leonardo.ai → Settings → API Access</a>
+                </p>
+            </div>
+
+            <!-- Image Upload Section -->
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <!-- Casa Upload -->
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 hover:border-blue-500 transition">
+                    <label class="block text-center cursor-pointer">
+                        <div class="mb-4">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-700">📸 Carica Foto Casa</span>
+                        <input type="file" id="casaInput" accept="image/*" class="hidden" onchange="previewImage('casa', this)">
+                    </label>
+                    <div id="casaPreview" class="mt-4 hidden">
+                        <img id="casaImg" class="image-preview mx-auto rounded-lg shadow-md">
+                    </div>
+                </div>
+
+                <!-- Serramento Upload -->
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 hover:border-green-500 transition">
+                    <label class="block text-center cursor-pointer">
+                        <div class="mb-4">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-700">🪟 Carica Foto Serramento</span>
+                        <input type="file" id="serramentoInput" accept="image/*" class="hidden" onchange="previewImage('serramento', this)">
+                    </label>
+                    <div id="serramentoPreview" class="mt-4 hidden">
+                        <img id="serramentoImg" class="image-preview mx-auto rounded-lg shadow-md">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prompt personalizzato -->
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                    ✍️ Descrizione aggiuntiva (opzionale):
+                </label>
+                <textarea 
+                    id="customPrompt" 
+                    rows="3"
+                    placeholder="Es: Sostituisci la finestra con il nuovo serramento, mantenendo lo stile architettonico della casa"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                ></textarea>
+            </div>
+
+            <!-- Generate Button -->
+            <button 
+                id="generateBtn"
+                onclick="generateImage()"
+                class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-4 px-6 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                🎨 Genera Visualizzazione
+            </button>
+
+            <!-- Loading State -->
+            <div id="loadingSection" class="hidden mt-6 text-center">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600 font-semibold">Generazione in corso...</p>
+                <p class="text-sm text-gray-500 mt-2" id="loadingStatus">Caricamento immagini...</p>
+            </div>
+
+            <!-- Error Section -->
+            <div id="errorSection" class="hidden mt-6 p-4 bg-red-50 border-l-4 border-red-500 rounded">
+                <p class="text-red-700 font-semibold">❌ Errore:</p>
+                <p id="errorMessage" class="text-red-600 text-sm mt-1"></p>
+            </div>
+
+            <!-- Result Section -->
+            <div id="resultSection" class="hidden mt-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">✨ Risultato</h2>
+                <div class="bg-gray-50 rounded-xl p-6">
+                    <img id="resultImg" class="w-full rounded-lg shadow-xl mx-auto">
+                    <div class="mt-4 flex gap-4 justify-center">
+                        <a id="downloadBtn" download="risultato-serramento.jpg" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                            📥 Scarica Immagine
+                        </a>
+                        <button onclick="resetApp()" class="bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition font-semibold">
+                            🔄 Genera Nuova
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Footer -->
+        <div class="text-center mt-8 text-gray-600 text-sm">
+            <p>⚡ Powered by Leonardo.ai API + Netlify Functions</p>
+            <p class="mt-2">💰 Costo stimato: ~$0.05-0.10 per generazione</p>
+        </div>
+    </div>
+
+    <script>
+        let casaFile = null;
+        let serramentoFile = null;
+
+        // Preview immagini caricate
+        function previewImage(type, input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewDiv = document.getElementById(type + 'Preview');
+                    const img = document.getElementById(type + 'Img');
+                    img.src = e.target.result;
+                    previewDiv.classList.remove('hidden');
+                    
+                    if (type === 'casa') {
+                        casaFile = file;
+                    } else {
+                        serramentoFile = file;
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Funzione principale di generazione
+        async function generateImage() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                showError('Inserisci la tua API Key di Leonardo.ai');
+                return;
+            }
+
+            if (!casaFile || !serramentoFile) {
+                showError('Carica entrambe le immagini (casa e serramento)');
+                return;
+            }
+
+            hideError();
+            hideResult();
+            showLoading();
+
+            try {
+                // STEP 1: Upload immagine casa
+                updateLoadingStatus('📤 Caricamento foto casa...');
+                const casaImageId = await uploadImage(apiKey, casaFile);
+                
+                // STEP 2: Upload immagine serramento
+                updateLoadingStatus('📤 Caricamento foto serramento...');
+                const serramentoImageId = await uploadImage(apiKey, serramentoFile);
+
+                // STEP 3: Genera l'immagine
+                updateLoadingStatus('🎨 Generazione dell\'immagine in corso...');
+                const customPrompt = document.getElementById('customPrompt').value.trim();
+                const prompt = customPrompt || 'Replace the window/door with the new window/door from the reference image, maintain the architectural style of the house, photorealistic, high quality, professional architecture visualization';
+                
+                const generationId = await generateWithAPI(apiKey, casaImageId, serramentoImageId, prompt);
+
+                // STEP 4: Attendi completamento
+                updateLoadingStatus('⏳ Attendere il completamento (può richiedere 10-30 secondi)...');
+                const resultUrl = await waitForGeneration(apiKey, generationId);
+
+                showResult(resultUrl);
+
+            } catch (error) {
+                console.error('Errore:', error);
+                showError(error.message || 'Si è verificato un errore durante la generazione');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Upload immagine usando Netlify Function
+        async function uploadImage(apiKey, file) {
+            const extension = file.name.split('.').pop().toLowerCase();
+            
+            // Step 1: Init upload
+            const initResponse = await fetch('/.netlify/functions/upload-init', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ apiKey, extension })
+            });
+
+            if (!initResponse.ok) {
+                const error = await initResponse.json();
+                throw new Error(`Errore init upload: ${error.error}`);
+            }
+
+            const initData = await initResponse.json();
+            const uploadUrl = initData.uploadInitImage.url;
+            const imageId = initData.uploadInitImage.id;
+            const fields = JSON.parse(initData.uploadInitImage.fields);
+
+            // Step 2: Upload file
+            const formData = new FormData();
+            Object.keys(fields).forEach(key => {
+                formData.append(key, fields[key]);
+            });
+            formData.append('file', file);
+
+            const uploadResponse = await fetch(uploadUrl, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!uploadResponse.ok && uploadResponse.status !== 204) {
+                throw new Error(`Errore upload file: ${uploadResponse.statusText}`);
+            }
+
+            // Attendi processing
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            return imageId;
+        }
+
+        // Genera immagine usando Netlify Function
+        async function generateWithAPI(apiKey, casaImageId, serramentoImageId, prompt) {
+            const response = await fetch('/.netlify/functions/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    apiKey,
+                    casaImageId,
+                    serramentoImageId,
+                    prompt
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(`Errore generazione: ${error.error}`);
+            }
+
+            const data = await response.json();
+            return data.sdGenerationJob.generationId;
+        }
+
+        // Attendi completamento usando Netlify Function
+        async function waitForGeneration(apiKey, generationId, maxAttempts = 60) {
+            for (let i = 0; i < maxAttempts; i++) {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                const response = await fetch(
+                    `/.netlify/functions/check-status?apiKey=${encodeURIComponent(apiKey)}&generationId=${generationId}`
+                );
+
+                if (!response.ok) {
+                    throw new Error('Errore nel controllo dello stato');
+                }
+
+                const data = await response.json();
+                const generation = data.generations_by_pk;
+
+                if (generation.status === 'COMPLETE') {
+                    if (generation.generated_images && generation.generated_images.length > 0) {
+                        return generation.generated_images[0].url;
+                    } else {
+                        throw new Error('Nessuna immagine generata');
+                    }
+                } else if (generation.status === 'FAILED') {
+                    throw new Error('Generazione fallita');
+                }
+
+                updateLoadingStatus(`⏳ Generazione in corso... (tentativo ${i + 1}/${maxAttempts})`);
+            }
+
+            throw new Error('Timeout: la generazione sta impiegando troppo tempo');
+        }
+
+        // UI Helper Functions
+        function showLoading() {
+            document.getElementById('loadingSection').classList.remove('hidden');
+            document.getElementById('generateBtn').disabled = true;
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSection').classList.add('hidden');
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        function updateLoadingStatus(message) {
+            document.getElementById('loadingStatus').textContent = message;
+        }
+
+        function showError(message) {
+            document.getElementById('errorSection').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = message;
+        }
+
+        function hideError() {
+            document.getElementById('errorSection').classList.add('hidden');
+        }
+
+        function showResult(imageUrl) {
+            const resultImg = document.getElementById('resultImg');
+            const downloadBtn = document.getElementById('downloadBtn');
+            
+            resultImg.src = imageUrl;
+            downloadBtn.href = imageUrl;
+            
+            document.getElementById('resultSection').classList.remove('hidden');
+        }
+
+        function hideResult() {
+            document.getElementById('resultSection').classList.add('hidden');
+        }
+
+        function resetApp() {
+            document.getElementById('casaInput').value = '';
+            document.getElementById('serramentoInput').value = '';
+            document.getElementById('customPrompt').value = '';
+            document.getElementById('casaPreview').classList.add('hidden');
+            document.getElementById('serramentoPreview').classList.add('hidden');
+            casaFile = null;
+            serramentoFile = null;
+            hideResult();
+            hideError();
+        }
+    </script>
+</body>
+</html>
